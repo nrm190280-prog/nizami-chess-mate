@@ -919,3 +919,258 @@ body #trainerBoard .square-55d63.highlight-win {
     .brand-title-sub { font-size: 0.54rem; }
     .brand-text-col { min-width: 98px; }
 }
+
+
+/* ==========================================
+   NIZAMI ROYAL SAPPHIRE & GOLD DESIGN SYSTEM
+   + CROSS-PLATFORM RESPONSIVE ADAPTATION
+   (Android, iOS, Windows, macOS, Linux)
+   ========================================== */
+
+:root {
+    --bg-color: #0b1023;
+    --surface-color: rgba(13, 22, 46, 0.84);
+    --border-color: rgba(212, 175, 55, 0.22);
+    --accent-color: #2563eb;
+    --accent-hover: #1d4ed8;
+    --gold-primary: #e5b94c;
+    --gold-light: #f8e4a0;
+    --gold-dark: #a67c2e;
+    --glass-bg: rgba(255, 255, 255, 0.04);
+    --glass-border: rgba(212, 175, 55, 0.24);
+}
+
+body {
+    background-color: var(--bg-color);
+    background-image:
+        radial-gradient(circle at 12% 10%, rgba(29, 78, 216, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 88% 85%, rgba(212, 175, 55, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.10) 0%, transparent 50%);
+}
+
+/* Signature Nizami Royal Board Palette (matches logo checkerboard!) */
+body.board-nizami #trainerBoard .white-1e1d7 { background-color: #f0dfa8; color: #1c3563; }
+body.board-nizami #trainerBoard .black-3c85d { background-color: #1c3563; color: #f0dfa8; }
+
+/* Regal Cinzel serif brand lockup matching logo */
+.brand-queen-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    object-fit: cover;
+    background: #0b1023;
+    border: 1px solid rgba(229, 185, 76, 0.55);
+    box-shadow: 0 0 18px rgba(212, 175, 55, 0.35);
+}
+.brand-title-top {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 1.38rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    background: linear-gradient(180deg, #fff3c4 0%, #e5b94c 55%, #b58425 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-align: left;
+    text-align-last: left;
+}
+.brand-title-sub {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 0.64rem;
+    font-weight: 700;
+    letter-spacing: 0.34em;
+    color: #e8d59e;
+    margin-top: 2px;
+}
+body.light-theme .brand-title-top {
+    background: linear-gradient(180deg, #1d4ed8 0%, #0b1023 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+body.light-theme .brand-title-sub {
+    color: #926619;
+}
+
+/* Royal Gold & Sapphire accents on cards, pills, and board frame */
+.board-frame {
+    background: linear-gradient(145deg, rgba(229, 185, 76, 0.18), rgba(11, 16, 35, 0.85));
+    border: 1px solid rgba(229, 185, 76, 0.38);
+    box-shadow:
+        0 26px 65px -16px rgba(0, 0, 0, 0.78),
+        0 0 30px rgba(29, 78, 216, 0.16);
+}
+.grade-pill.active,
+.tab-btn.active,
+.mode-btn.active {
+    background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 65%, #38bdf8 100%);
+    border-color: rgba(229, 185, 76, 0.55);
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.42);
+}
+.install-pill {
+    background: linear-gradient(135deg, rgba(229, 185, 76, 0.25), rgba(37, 99, 235, 0.25));
+    border-color: rgba(229, 185, 76, 0.6);
+}
+
+/* Keyboard focus-visible accessibility (Windows / Linux / macOS) */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+    outline: 2px solid var(--gold-primary);
+    outline-offset: 2px;
+}
+
+/* Touch devices: prevent sticky hover states */
+@media (hover: none) {
+    .btn-primary:hover,
+    .mode-btn:hover,
+    .icon-pill-btn:hover,
+    #trainerBoard .piece-417db:hover {
+        transform: none;
+    }
+}
+
+/* === ULTRA-WIDE & LARGE DESKTOP (>= 1280px) === */
+@media (min-width: 1280px) {
+    .trainer-layout {
+        max-width: 1180px;
+        margin: 12px auto 0;
+        gap: 44px;
+        align-items: center;
+    }
+    #trainerBoard {
+        width: min(560px, 68dvh) !important;
+    }
+    .trainer-sidebar {
+        width: 345px !important;
+    }
+}
+
+/* === LAPTOPS (769px – 1279px, including 1366x768 Windows/Linux & 13" MacBook) === */
+@media (min-width: 769px) and (max-width: 1279px) {
+    body, .container {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+    }
+    .trainer-layout {
+        gap: 24px;
+        margin-top: 8px;
+        align-items: flex-start;
+        height: auto;
+    }
+    #trainerBoard {
+        width: min(490px, 62dvh, 52vw) !important;
+    }
+    .trainer-sidebar {
+        width: min(320px, 38vw) !important;
+    }
+}
+
+/* === TABLETS PORTRAIT (iPad / Android Tablets 601px – 900px portrait) === */
+@media (max-width: 900px) and (orientation: portrait) {
+    body, .container {
+        height: auto;
+        min-height: 100dvh;
+        overflow-y: auto;
+    }
+    .trainer-layout {
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+        height: auto;
+    }
+    #trainerBoard {
+        width: min(86vw, 56dvh, 540px) !important;
+        touch-action: none;
+    }
+    .trainer-sidebar {
+        width: min(86vw, 540px) !important;
+    }
+}
+
+/* === MOBILE PHONES (iOS / Android <= 600px) === */
+@media (max-width: 600px) {
+    .container {
+        padding: 8px;
+        padding-top: max(8px, env(safe-area-inset-top));
+        padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .header-nav {
+        flex-wrap: nowrap;
+        gap: 6px;
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+    }
+    .brand-queen-icon {
+        width: 34px;
+        height: 34px;
+    }
+    .brand-title-top {
+        font-size: 1.02rem;
+        letter-spacing: 0.08em;
+    }
+    .brand-title-sub {
+        font-size: 0.50rem;
+        letter-spacing: 0.24em;
+    }
+    .icon-pill-btn {
+        width: 32px;
+        height: 32px;
+        font-size: 14px;
+    }
+    .tab-btn {
+        padding: 6px 10px !important;
+        font-size: 12px !important;
+        margin-left: 0;
+    }
+    #trainerMenu {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 10px !important;
+    }
+    .mode-btn {
+        padding: 8px 14px;
+        margin: 0;
+        font-size: 13px;
+    }
+    .board-frame {
+        padding: 6px;
+        border-radius: 12px;
+    }
+    #trainerBoard {
+        width: min(92vw, 52dvh) !important;
+        max-width: 420px;
+        touch-action: none;
+    }
+    .trainer-sidebar {
+        width: 94vw !important;
+        max-width: 420px;
+    }
+    /* Prevent iOS Safari zoom on input focus */
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+}
+
+/* === COMPACT PHONES (<= 380px) === */
+@media (max-width: 380px) {
+    .brand-text-col {
+        min-width: auto;
+    }
+    .brand-title-top {
+        font-size: 0.92rem;
+    }
+    .brand-title-sub {
+        font-size: 0.44rem;
+        letter-spacing: 0.18em;
+    }
+    .icon-pill-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 13px;
+    }
+}

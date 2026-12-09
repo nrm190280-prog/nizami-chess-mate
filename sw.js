@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chess-trainer-v1';
+const CACHE_NAME = 'nizami-chess-v2';
 const ASSETS = [
   './',
   './index.html',
@@ -16,9 +16,12 @@ const ASSETS = [
   './correct.mp3',
   './wrong.mp3',
   './win.mp3',
+  './logo.png',
+  './emblem-128.png',
   './icon-180.png',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './icon-maskable-512.png'
 ];
 
 self.addEventListener('install', (event) => {

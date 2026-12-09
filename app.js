@@ -634,14 +634,37 @@ function resetTasksDatabase() {
 }
 
 
-// === WOW-EFFECT UI: THEMES, GRADE PILLS, CONFETTI & FEEDBACK ===
-const BOARD_THEMES = ['classic', 'emerald', 'blue', 'slate'];
+// === WOW-EFFECT UI: THEMES, GRADE PILLS, CONFETTI, PWA INSTALL & FEEDBACK ===
+const BOARD_THEMES = ['nizami', 'emerald', 'blue', 'slate', 'classic'];
 const BOARD_THEME_LABELS = {
-    classic: 'Класика',
+    nizami: 'Nizami Royal',
     emerald: 'Смарагд',
     blue: 'Турнір',
-    slate: 'Ніч'
+    slate: 'Ніч',
+    classic: 'Класика'
 };
+
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const btn = document.getElementById('installAppBtn');
+    if (btn) btn.style.display = 'inline-flex';
+});
+window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    const btn = document.getElementById('installAppBtn');
+    if (btn) btn.style.display = 'none';
+});
+function triggerPwaInstall() {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.finally(() => {
+        deferredInstallPrompt = null;
+        const btn = document.getElementById('installAppBtn');
+        if (btn) btn.style.display = 'none';
+    });
+}
 
 function applySavedThemes() {
     const uiTheme = localStorage.getItem('chessUiTheme') || 'dark';
@@ -649,7 +672,7 @@ function applySavedThemes() {
     const uiBtn = document.getElementById('uiThemeBtn');
     if (uiBtn) uiBtn.textContent = uiTheme === 'light' ? '☀️' : '🌙';
 
-    const bTheme = localStorage.getItem('chessBoardTheme') || 'emerald';
+    const bTheme = localStorage.getItem('chessBoardTheme') || 'nizami';
     applyBoardThemeClass(bTheme);
 }
 
@@ -670,7 +693,7 @@ function applyBoardThemeClass(theme) {
 }
 
 function cycleBoardTheme() {
-    const current = localStorage.getItem('chessBoardTheme') || 'emerald';
+    const current = localStorage.getItem('chessBoardTheme') || 'nizami';
     const next = BOARD_THEMES[(BOARD_THEMES.indexOf(current) + 1) % BOARD_THEMES.length];
     localStorage.setItem('chessBoardTheme', next);
     applyBoardThemeClass(next);
