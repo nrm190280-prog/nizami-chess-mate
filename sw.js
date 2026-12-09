@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nizami-chess-v7';
+const CACHE_NAME = 'nizami-chess-v8';
 const ASSETS = [
   './',
   './index.html',
