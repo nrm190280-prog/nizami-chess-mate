@@ -14,11 +14,8 @@ let mqttClient = null;
 let mqttIsHost = false;
 let mqttTopic = null;
 
-let myOnlineClientId = localStorage.getItem('chessClientId');
-if (!myOnlineClientId) {
-    myOnlineClientId = 'p_' + Math.random().toString(36).substring(2, 10);
-    localStorage.setItem('chessClientId', myOnlineClientId);
-}
+// Унікальний ID на кожну вкладку (щоб працювало навіть у двох вкладках одного браузера!)
+const myOnlineClientId = 'p_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
 
 const PUBLIC_APP_URL = 'https://nrm190280-prog.github.io/nizami-chess-mate/';
 const MQTT_BROKERS = [
