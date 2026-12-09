@@ -811,3 +811,53 @@ function launchConfetti(big = false) {
     }
     requestAnimationFrame(tick);
 }
+
+
+// === FULLSCREEN BOARD FOCUS MODE & LIVE TURN/MOVE HUD ===
+let hudTimerInterval = null;
+let hudStartTime = Date.now();
+
+function resetHudTimer() {
+    hudStartTime = Date.now();
+    if (hudTimerInterval) clearInterval(hudTimerInterval);
+    updateTurnHud();
+    hudTimerInterval = setInterval(updateTurnHud, 1000);
+}
+
+function updateTurnHud() {
+    const badge = document.getElementById('hudTurnBadge');
+    const counter = document.getElementById('hudMoveCounter');
+    if (!badge || !counter || typeof trainerGame === 'undefined' || !trainerGame) return;
+
+    const turn = trainerGame.turn();
+    const isWhite = turn === 'w';
+    const historyLen = trainerGame.history ? trainerGame.history().length : 0;
+    const moveNum = Math.floor(historyLen / 2) + 1;
+    const elapsedSec = Math.max(0, Math.floor((Date.now() - hudStartTime) / 1000));
+    const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+    const ss = String(elapsedSec % 60).padStart(2, '0');
+
+    badge.classList.toggle('turn-w', isWhite);
+    badge.classList.toggle('turn-b', !isWhite);
+
+    if (typeof isOnlineGameActive !== 'undefined' && isOnlineGameActive) {
+        const myTurn = turn === onlineMyColor;
+        const icon = isWhite ? '⚪' : '⚫';
+        badge.textContent = myTurn ? `${icon} ВАШ ХІД` : `${icon} ХІД СУПЕРНИКА`;
+    } else {
+        badge.textContent = isWhite ? '⚪ ХІД БІЛИХ' : '⚫ ХІД ЧОРНИХ';
+    }
+    counter.textContent = `Хід #${moveNum} · ${mm}:${ss}`;
+}
+
+function toggleFocusBoardMode() {
+    const active = document.body.classList.toggle('focus-board-mode');
+    const btn = document.getElementById('focusBoardBtn');
+    if (btn) btn.classList.toggle('active', active);
+    setTimeout(() => {
+        if (typeof trainerBoard !== 'undefined' && trainerBoard) {
+            trainerBoard.resize();
+            if (typeof fixBoardNotationLatin === 'function') fixBoardNotationLatin('trainerBoard');
+        }
+    }, 80);
+}

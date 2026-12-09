@@ -64,14 +64,22 @@
                 <span class="brand-title-sub">CHESS MATE</span>
             </div>
         </div>
+
+        <div id="trainerMenu" class="header-modes">
+            <button class="mode-btn active" id="modePracticeBtn" onclick="showTab('trainer'); switchTrainerMode('practice')">🧘 Практика</button>
+            <button class="mode-btn" id="modeBlitzBtn" onclick="showTab('trainer'); switchTrainerMode('blitz')">⚡ Бліц</button>
+            <button class="mode-btn" id="modeOnlineBtn" onclick="showTab('trainer'); switchTrainerMode('online')">🌐 З другом</button>
+        </div>
+
         <div class="nav-tabs" style="display: flex; align-items: center; gap: 6px;">
+            <button id="focusBoardBtn" class="icon-pill-btn" onclick="toggleFocusBoardMode()" title="Дошка на весь екран (телефон / фокус)">⛶</button>
             <button id="installAppBtn" class="icon-pill-btn install-pill" onclick="triggerPwaInstall()" title="Встановити як додаток" style="display: none;">📲</button>
             <button id="boardThemeBtn" class="icon-pill-btn" onclick="cycleBoardTheme()" title="Змінити кольори дошки">🎨</button>
             <button id="uiThemeBtn" class="icon-pill-btn" onclick="toggleUiTheme()" title="Темна / Світла тема">🌙</button>
             <button id="muteBtn" class="icon-pill-btn" onclick="toggleSound()" title="Звук">🔊</button>
-            <button id="editorTabBtn" class="tab-btn" onclick="showTab('editor')" style="padding: 6px 12px; display: none;">📝 Ред.</button>
-            <button id="trainerTabBtn" class="tab-btn active" onclick="showTab('trainer')" style="padding: 6px 14px;">🎓 Гра</button>
-            <button id="statsTabBtn" class="tab-btn" onclick="showTab('stats')" style="padding: 6px 14px;">📊 Стат.</button>
+            <button id="editorTabBtn" class="tab-btn" onclick="showTab('editor')" style="padding: 6px 10px; display: none;">📝 Ред.</button>
+            <button id="trainerTabBtn" class="tab-btn active" onclick="showTab('trainer')" style="padding: 6px 12px;">🎓 Гра</button>
+            <button id="statsTabBtn" class="tab-btn" onclick="showTab('stats')" style="padding: 6px 12px;">📊 Стат.</button>
         </div>
     </div>
 
@@ -183,11 +191,6 @@
 
     <!-- Вкладка ТРЕНАЖЕР -->
     <div id="trainerTab" class="tab-content active">
-        <div id="trainerMenu" style="text-align: center; margin-bottom: 15px;">
-            <button class="mode-btn active" id="modePracticeBtn" onclick="switchTrainerMode('practice')">🧘 Практика</button>
-            <button class="mode-btn" id="modeBlitzBtn" onclick="switchTrainerMode('blitz')">⚡ Бліц-Турнір</button>
-            <button class="mode-btn" id="modeOnlineBtn" onclick="switchTrainerMode('online')">🌐 Гра з другом</button>
-        </div>
         <div id="practiceModeView">
             <div class="trainer-layout">
                 <div id="evaluationBarContainer">
@@ -195,12 +198,24 @@
                 </div>
 
                 <div class="board-stage">
+                    <div id="turnHudBar" class="turn-hud-bar">
+                        <span id="hudTurnBadge" class="hud-turn-badge turn-w">⚪ ХІД БІЛИХ</span>
+                        <span id="hudMoveCounter" class="hud-move-counter">Хід #1 · 00:00</span>
+                        <button class="hud-expand-btn" onclick="toggleFocusBoardMode()" title="На весь екран / Звичайний вигляд">⛶</button>
+                    </div>
                     <div id="statusTop" class="turn-indicator turn-black">▼ Хід Чорних ▼</div>
                     <div class="board-frame" id="trainerBoardFrame">
-                        <div id="trainerBoard" style="width: min(540px, 64dvh, 92vw)"></div>
+                        <div id="trainerBoard" style="width: min(520px, 64dvh, 92vw)"></div>
                         <div id="floatingFeedback" class="floating-feedback"></div>
                     </div>
                     <div id="statusBottom" class="turn-indicator turn-white">▲ Хід Білих ▲</div>
+                    <div id="focusQuickBar" class="focus-quick-bar">
+                        <button onclick="document.getElementById('prevBtn').click()" title="Попередня">⬅</button>
+                        <button onclick="showVisualHint()" title="Підказка">💡</button>
+                        <button onclick="flipTrainerBoard()" title="Перевернути дошку">🔄</button>
+                        <button onclick="document.getElementById('nextBtn').click()" title="Наступна">➡</button>
+                        <button onclick="toggleFocusBoardMode()" class="focus-exit-btn" title="Вийти з повного екрана">✕ Меню</button>
+                    </div>
                 </div>
 
                 <div class="trainer-sidebar" style="width: 320px;">

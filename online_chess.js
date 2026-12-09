@@ -317,6 +317,7 @@ function startOnlineGame(fen) {
     if (rematchBtn) rematchBtn.style.display = 'none';
 
     updateStatusIndicators();
+    if (typeof resetHudTimer === 'function') resetHudTimer();
     playSound('welcome');
     setTimeout(() => { if (trainerBoard) trainerBoard.resize(); }, 120);
 }
@@ -420,6 +421,7 @@ function updateStatusIndicators() {
         botS.textContent = '▲ Хід Чорних ▲';
         if (turn === 'b') botS.classList.add('visible'); else topS.classList.add('visible');
     }
+    if (typeof updateTurnHud === 'function') updateTurnHud();
 }
 
 function saveLocalOnlineMatch(white, black, result) {

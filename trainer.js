@@ -150,6 +150,7 @@ function loadCurrentTask() {
         evaluatePosition(trainerGame.fen());
     }
     if (typeof fixBoardNotationLatin === 'function') fixBoardNotationLatin('trainerBoard');
+    if (typeof resetHudTimer === 'function') resetHudTimer();
 }
 
 function setTaskOrder(mode) {
@@ -459,6 +460,7 @@ function processTrainerMoveAttempt(task, s, t, userPromo, isPromotion) {
     if (ok) {
         try { trainerGame.move({ from: s, to: t, promotion: userPromo || 'q' }); } catch (e) { }
         syncTrainerBoardFromGame();
+        if (typeof updateTurnHud === 'function') updateTurnHud();
         highlightSquare(s, 'highlight-last-move');
         highlightSquare(t, 'highlight-last-move');
 
@@ -478,6 +480,7 @@ function processTrainerMoveAttempt(task, s, t, userPromo, isPromotion) {
                 const opp = seq[currentMoveStep]; const os = opp.substring(0, 2), ot = opp.substring(2, 4), op = (opp.length === 5) ? opp[4] : '';
                 try { trainerGame.move({ from: os, to: ot, promotion: op || 'q' }); } catch (e) { }
                 syncTrainerBoardFromGame();
+                if (typeof updateTurnHud === 'function') updateTurnHud();
                 clearHighlights();
                 highlightSquare(os, 'highlight-last-move');
                 highlightSquare(ot, 'highlight-last-move');
