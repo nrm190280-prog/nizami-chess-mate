@@ -1,6 +1,6 @@
 /* ==========================================
-   ОНЛАЙН ШАХИ 1v1 ЧЕРЕЗ WEBRTC / PEERJS (online_chess.js)
-   Працює напряму на GitHub Pages без бекенд-сервера!
+   ОНЛАЙН ШАХИ 1v1 ЧЕРЕЗ MQTT OVER WSS (online_chess.js)
+   100% працює на 4G/5G, Wi-Fi, iPhone, Android, ПК та GitHub Pages!
    ========================================== */
 
 let onlineMyColor = 'w';
@@ -10,20 +10,21 @@ let preferredColor = 'w';
 let onlineOpponentName = 'Опонент';
 let onlineSelectedSquare = null;
 
-let p2pPeer = null;
-let p2pConn = null;
-let p2pIsHost = false;
-let p2pJoinRetryTimer = null;
-let p2pJoinAttempts = 0;
+let mqttClient = null;
+let mqttIsHost = false;
+let mqttTopic = null;
 
-// Авто-перепідключення PeerJS, коли хост повертається з Telegram/WhatsApp на телефоні
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && p2pPeer && !p2pPeer.destroyed && p2pPeer.disconnected) {
-        try { p2pPeer.reconnect(); } catch (e) {}
-    }
-});
+let myOnlineClientId = localStorage.getItem('chessClientId');
+if (!myOnlineClientId) {
+    myOnlineClientId = 'p_' + Math.random().toString(36).substring(2, 10);
+    localStorage.setItem('chessClientId', myOnlineClientId);
+}
 
 const PUBLIC_APP_URL = 'https://nrm190280-prog.github.io/nizami-chess-mate/';
+const MQTT_BROKERS = [
+    'wss://broker.emqx.io:8084/mqtt',
+    'wss://broker.hivemq.com:8884/mqtt'
+];
 
 function getShareableBaseUrl() {
     const host = window.location.hostname;
@@ -32,18 +33,6 @@ function getShareableBaseUrl() {
     }
     return window.location.origin + window.location.pathname;
 }
-
-const PEER_ICE_CONFIG = {
-    debug: 1,
-    config: {
-        iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' },
-            { urls: 'stun:global.stun.twilio.com:3478' }
-        ]
-    }
-};
 
 function getMyOnlineName() {
     const inp = document.getElementById('onlinePlayerName');
@@ -61,22 +50,107 @@ function selectOnlineColor(color) {
     else document.getElementById('colorRandomBtn')?.classList.add('active');
 }
 
-function destroyP2P() {
-    if (p2pJoinRetryTimer) { clearTimeout(p2pJoinRetryTimer); p2pJoinRetryTimer = null; }
-    try { if (p2pConn) p2pConn.close(); } catch (e) {}
-    try { if (p2pPeer) p2pPeer.destroy(); } catch (e) {}
-    p2pConn = null;
-    p2pPeer = null;
+function destroyOnlineTransport() {
+    try { if (mqttClient) mqttClient.end(true); } catch (e) {}
+    mqttClient = null;
+    mqttTopic = null;
+}
+
+function connectMqttBroker(roomId, onConnected, brokerIdx = 0) {
+    if (typeof mqtt === 'undefined') {
+        alert('Бібліотека онлайн-з’єднання не завантажена. Оновіть сторінку.');
+        return;
+    }
+    destroyOnlineTransport();
+    mqttTopic = `nizami-chess/v1/${roomId}`;
+    const url = MQTT_BROKERS[brokerIdx] || MQTT_BROKERS[0];
+
+    const client = mqtt.connect(url, {
+        clientId: 'nizami_' + Math.random().toString(36).substring(2, 10),
+        clean: true,
+        connectTimeout: 6000,
+        reconnectPeriod: 2500
+    });
+    mqttClient = client;
+
+    let connectedOnce = false;
+    const fallbackTimer = setTimeout(() => {
+        if (!connectedOnce && brokerIdx + 1 < MQTT_BROKERS.length) {
+            connectMqttBroker(roomId, onConnected, brokerIdx + 1);
+        }
+    }, 5500);
+
+    client.on('connect', () => {
+        connectedOnce = true;
+        clearTimeout(fallbackTimer);
+        client.subscribe(mqttTopic, { qos: 1 }, (err) => {
+            if (!err && typeof onConnected === 'function') onConnected(client);
+        });
+    });
+
+    client.on('message', (topic, payload) => {
+        if (topic !== mqttTopic) return;
+        let msg = null;
+        try { msg = JSON.parse(payload.toString()); } catch (e) { return; }
+        if (!msg || msg.sender === myOnlineClientId) return;
+        handleOnlineMessage(msg);
+    });
+}
+
+function publishOnlineMsg(obj, retain = false) {
+    if (!mqttClient || !mqttTopic) return;
+    const payload = JSON.stringify({ ...obj, sender: myOnlineClientId, ts: Date.now() });
+    mqttClient.publish(mqttTopic, payload, { qos: 1, retain: retain });
+}
+
+function handleOnlineMessage(msg) {
+    if (msg.type === 'room_info' && !mqttIsHost && !isOnlineGameActive) {
+        onlineOpponentName = msg.hostName || 'Опонент';
+        onlineMyColor = msg.hostColor === 'w' ? 'b' : 'w';
+        publishOnlineMsg({ type: 'join', guestName: getMyOnlineName() }, false);
+        startOnlineGame('start');
+    } else if (msg.type === 'join' && mqttIsHost) {
+        onlineOpponentName = msg.guestName || 'Опонент';
+        if (!isOnlineGameActive) {
+            // Confirm start to guest too in case retained wasn't seen yet
+            publishOnlineMsg({ type: 'start', hostName: getMyOnlineName(), guestColor: onlineMyColor === 'w' ? 'b' : 'w' }, false);
+            startOnlineGame('start');
+        }
+    } else if (msg.type === 'start' && !mqttIsHost && !isOnlineGameActive) {
+        onlineOpponentName = msg.hostName || 'Опонент';
+        onlineMyColor = msg.guestColor || 'b';
+        startOnlineGame('start');
+    } else if (msg.type === 'move') {
+        if (!isOnlineGameActive) return;
+        const mv = trainerGame.move(msg.move);
+        if (mv) {
+            trainerBoard.position(trainerGame.fen());
+            clearHighlights();
+            highlightSquare(mv.from, 'highlight-last-move');
+            highlightSquare(mv.to, 'highlight-last-move');
+            updateStatusIndicators();
+            playSound('correct');
+            checkOnlineGameOver();
+        }
+    } else if (msg.type === 'rematch') {
+        onlineMyColor = onlineMyColor === 'w' ? 'b' : 'w';
+        startOnlineGame('start');
+        if (typeof showFloatingFeedback === 'function') showFloatingFeedback('🔄 Реванш!');
+    } else if (msg.type === 'leave') {
+        isOnlineGameActive = false;
+        const sm = document.getElementById('statusMessage');
+        if (sm) {
+            sm.textContent = `🚪 ${onlineOpponentName} покинув(ла) гру.`;
+            sm.className = 'status-msg error';
+        }
+        const rematchBtn = document.getElementById('rematchOnlineBtn');
+        if (rematchBtn) rematchBtn.style.display = 'none';
+    }
 }
 
 function createOnlineChessGame() {
-    if (typeof Peer === 'undefined') {
-        alert('Бібліотека PeerJS не завантажена. Перевірте інтернет-з’єднання та оновіть сторінку.');
-        return;
-    }
     const myName = getMyOnlineName();
-    destroyP2P();
-    p2pIsHost = true;
+    mqttIsHost = true;
 
     const shortCode = Math.random().toString(36).substring(2, 8);
     onlineRoom = 'nizami-' + shortCode;
@@ -87,33 +161,30 @@ function createOnlineChessGame() {
         onlineMyColor = preferredColor;
     }
 
-    const waitingEl = document.getElementById('waitingStatus');
-    if (waitingEl) waitingEl.textContent = '⏳ Створюємо кімнату...';
-
     const baseUrl = getShareableBaseUrl();
     const link = `${baseUrl}?p2p=${encodeURIComponent(onlineRoom)}`;
     document.getElementById('onlineShareLink').value = link;
     document.getElementById('onlineSetup').style.display = 'none';
     document.getElementById('onlineInviteSection').style.display = 'block';
 
-    p2pPeer = new Peer(onlineRoom, PEER_ICE_CONFIG);
+    const inviteText = document.getElementById('onlineInviteText');
+    const inviteBox = document.getElementById('onlineInviteBox');
+    const waitingEl = document.getElementById('waitingStatus');
+    const retryBtn = document.getElementById('retryJoinBtn');
+    const keepHint = document.getElementById('onlineKeepOpenHint');
+    if (inviteText) inviteText.textContent = 'Поділіться цим посиланням з другом:';
+    if (inviteBox) inviteBox.style.display = 'flex';
+    if (retryBtn) retryBtn.style.display = 'none';
+    if (keepHint) keepHint.textContent = '⚠️ Не закривайте цю сторінку — щойно друг перейде за посиланням, гра почнеться автоматично!';
+    if (waitingEl) waitingEl.textContent = '⏳ Підключаємося до сервера кімнат...';
 
-    p2pPeer.on('open', () => {
-        if (waitingEl) waitingEl.textContent = '⏳ Кімната готова! Надішліть посилання другу — очікуємо приєднання...';
-    });
-
-    p2pPeer.on('connection', (conn) => {
-        if (p2pConn && p2pConn.open) {
-            conn.close();
-            return;
-        }
-        p2pConn = conn;
-        setupP2PConnectionHandlers(conn);
-    });
-
-    p2pPeer.on('error', (err) => {
-        console.error('PeerJS error:', err);
-        if (waitingEl) waitingEl.textContent = '⚠️ Помилка з’єднання: ' + (err.type || err.message) + '. Спробуйте ще раз.';
+    connectMqttBroker(onlineRoom, () => {
+        publishOnlineMsg({
+            type: 'room_info',
+            hostName: myName,
+            hostColor: onlineMyColor
+        }, true);
+        if (waitingEl) waitingEl.textContent = '✅ Кімната готова! Надішліть посилання другу — очікуємо приєднання...';
     });
 }
 
@@ -122,14 +193,8 @@ function retryP2PJoin() {
 }
 
 function joinP2PRoom(roomId) {
-    if (typeof Peer === 'undefined') {
-        alert('Бібліотека PeerJS не завантажена. Оновіть сторінку.');
-        return;
-    }
-    destroyP2P();
-    p2pIsHost = false;
+    mqttIsHost = false;
     onlineRoom = roomId;
-    p2pJoinAttempts = 0;
 
     let savedName = localStorage.getItem('chessPlayerName') || '';
     if (!savedName) {
@@ -151,98 +216,17 @@ function joinP2PRoom(roomId) {
     if (inviteText) inviteText.textContent = '🔗 Підключення до партії друга...';
     if (inviteBox) inviteBox.style.display = 'none';
     if (retryBtn) retryBtn.style.display = 'none';
-    if (keepHint) keepHint.textContent = 'Попросіть друга не закривати його сторінку з посиланням.';
-    if (waitingEl) waitingEl.textContent = '⏳ Встановлюємо пряме з’єднання з другом...';
+    if (keepHint) keepHint.textContent = 'Працює на будь-якому Wi-Fi та 4G/5G.';
+    if (waitingEl) waitingEl.textContent = '⏳ Входимо в кімнату...';
 
-    p2pPeer = new Peer(undefined, PEER_ICE_CONFIG);
-
-    const attemptConnect = () => {
-        if (!p2pPeer || p2pPeer.destroyed || isOnlineGameActive) return;
-        p2pJoinAttempts++;
-        if (waitingEl) waitingEl.textContent = `⏳ Підключення до друга (спроба ${p2pJoinAttempts})...`;
-        const conn = p2pPeer.connect(roomId, { reliable: true });
-        p2pConn = conn;
-        setupP2PConnectionHandlers(conn);
-        conn.on('open', () => {
-            if (p2pJoinRetryTimer) { clearTimeout(p2pJoinRetryTimer); p2pJoinRetryTimer = null; }
-            if (retryBtn) retryBtn.style.display = 'none';
-            conn.send({ type: 'hello', name: savedName });
-        });
-        p2pJoinRetryTimer = setTimeout(() => {
-            if (!isOnlineGameActive && (!p2pConn || !p2pConn.open)) {
-                if (p2pJoinAttempts < 3) {
-                    attemptConnect();
-                } else {
-                    if (waitingEl) waitingEl.textContent = '⚠️ Друг ще не повернувся на сторінку гри або закрив її.';
-                    if (retryBtn) retryBtn.style.display = 'block';
-                }
+    connectMqttBroker(roomId, () => {
+        if (waitingEl) waitingEl.textContent = '⏳ Очікуємо відповідь друга...';
+        publishOnlineMsg({ type: 'join', guestName: savedName }, false);
+        setTimeout(() => {
+            if (!isOnlineGameActive && retryBtn) {
+                retryBtn.style.display = 'block';
             }
-        }, 4500);
-    };
-
-    p2pPeer.on('open', attemptConnect);
-
-    p2pPeer.on('error', (err) => {
-        console.error('PeerJS join error:', err);
-        if (waitingEl) waitingEl.textContent = '❌ Не вдалося підключитися (перевірте, що сторінка друга відкрита).';
-        if (retryBtn) retryBtn.style.display = 'block';
-    });
-}
-
-function setupP2PConnectionHandlers(conn) {
-    conn.on('data', (msg) => {
-        if (!msg || typeof msg !== 'object') return;
-
-        if (msg.type === 'hello' && p2pIsHost) {
-            onlineOpponentName = msg.name || 'Опонент';
-            const guestColor = onlineMyColor === 'w' ? 'b' : 'w';
-            conn.send({
-                type: 'start',
-                guestColor: guestColor,
-                hostName: getMyOnlineName(),
-                fen: 'start'
-            });
-            startOnlineGame('start');
-        } else if (msg.type === 'start') {
-            onlineMyColor = msg.guestColor || 'b';
-            onlineOpponentName = msg.hostName || 'Опонент';
-            startOnlineGame(msg.fen || 'start');
-        } else if (msg.type === 'move') {
-            if (!isOnlineGameActive) return;
-            const mv = trainerGame.move(msg.move);
-            if (mv) {
-                trainerBoard.position(trainerGame.fen());
-                clearHighlights();
-                highlightSquare(mv.from, 'highlight-last-move');
-                highlightSquare(mv.to, 'highlight-last-move');
-                updateStatusIndicators();
-                playSound('correct');
-                checkOnlineGameOver();
-            }
-        } else if (msg.type === 'rematch') {
-            onlineMyColor = onlineMyColor === 'w' ? 'b' : 'w';
-            startOnlineGame('start');
-            if (typeof showFloatingFeedback === 'function') showFloatingFeedback('🔄 Реванш!');
-        } else if (msg.type === 'leave') {
-            isOnlineGameActive = false;
-            const sm = document.getElementById('statusMessage');
-            if (sm) {
-                sm.textContent = `🚪 ${onlineOpponentName} покинув(ла) гру.`;
-                sm.className = 'status-msg error';
-            }
-            const rematchBtn = document.getElementById('rematchOnlineBtn');
-            if (rematchBtn) rematchBtn.style.display = 'none';
-        }
-    });
-
-    conn.on('close', () => {
-        if (isOnlineGameActive) {
-            const sm = document.getElementById('statusMessage');
-            if (sm) {
-                sm.textContent = '⚠️ З’єднання з опонентом перервано.';
-                sm.className = 'status-msg error';
-            }
-        }
+        }, 6000);
     });
 }
 
@@ -279,26 +263,24 @@ function shareOnlineLink() {
 }
 
 function cancelOnlineGame() {
-    if (p2pConn && p2pConn.open) {
-        try { p2pConn.send({ type: 'leave' }); } catch (e) {}
+    if (mqttClient && mqttTopic) {
+        try {
+            publishOnlineMsg({ type: 'leave' }, false);
+            if (mqttIsHost) mqttClient.publish(mqttTopic, '', { qos: 0, retain: true });
+        } catch (e) {}
     }
-    destroyP2P();
+    destroyOnlineTransport();
     isOnlineGameActive = false;
     onlineRoom = null;
     onlineSelectedSquare = null;
 
     document.getElementById('onlineSetup').style.display = 'block';
     document.getElementById('onlineInviteSection').style.display = 'none';
-    const inviteText = document.getElementById('onlineInviteText');
-    const inviteBox = document.getElementById('onlineInviteBox');
-    if (inviteText) inviteText.textContent = 'Поділіться цим посиланням з другом:';
-    if (inviteBox) inviteBox.style.display = 'flex';
     const leaveBtn = document.getElementById('leaveOnlineBtn');
     const rematchBtn = document.getElementById('rematchOnlineBtn');
     if (leaveBtn) leaveBtn.style.display = 'none';
     if (rematchBtn) rematchBtn.style.display = 'none';
 
-    // Clean ?p2p= from URL without reload
     if (window.location.search.includes('p2p=')) {
         window.history.replaceState({}, document.title, window.location.pathname);
     }
@@ -312,12 +294,12 @@ function leaveOnlineGame() {
 }
 
 function requestOnlineRematch() {
-    if (!p2pConn || !p2pConn.open) {
-        alert('Опонент уже відключився. Створіть нову гру!');
+    if (!mqttClient || !mqttTopic) {
+        alert('З’єднання закрито. Створіть нову гру!');
         return;
     }
     onlineMyColor = onlineMyColor === 'w' ? 'b' : 'w';
-    p2pConn.send({ type: 'rematch' });
+    publishOnlineMsg({ type: 'rematch' }, false);
     startOnlineGame('start');
     if (typeof showFloatingFeedback === 'function') showFloatingFeedback('🔄 Реванш!');
 }
@@ -430,9 +412,10 @@ function executeOnlineMove(source, target, promotion) {
     updateStatusIndicators();
     playSound('correct');
 
-    if (p2pConn && p2pConn.open) {
-        p2pConn.send({ type: 'move', move: { from: move.from, to: move.to, promotion: move.promotion } });
-    }
+    publishOnlineMsg({
+        type: 'move',
+        move: { from: move.from, to: move.to, promotion: move.promotion }
+    }, false);
     checkOnlineGameOver();
 }
 
@@ -517,7 +500,6 @@ function checkOnlineGameOver() {
     }
 }
 
-// Auto-join when opening an invite link (?p2p=...)
 window.addEventListener('load', () => {
     const savedName = localStorage.getItem('chessPlayerName');
     if (savedName) {
@@ -527,11 +509,10 @@ window.addEventListener('load', () => {
     const urlParams = new URLSearchParams(window.location.search);
     const p2pRoom = urlParams.get('p2p');
     if (p2pRoom) {
-        setTimeout(() => joinP2PRoom(p2pRoom), 500);
+        setTimeout(() => joinP2PRoom(p2pRoom), 400);
     }
 });
 
-// Compatibility stub for trainer.js
 function initOnlineChessEvents() {}
 
 function loadStats() {
