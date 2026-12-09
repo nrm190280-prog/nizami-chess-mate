@@ -265,11 +265,6 @@ function switchTrainerMode(mode) {
         document.getElementById('modeBlitzBtn').classList.add('active');
         document.getElementById('blitzSetupView').style.display = 'block';
     } else if (mode === 'online') {
-        if (typeof IS_STATIC_HOST !== 'undefined' && IS_STATIC_HOST) {
-            alert('Онлайн-гра 1v1 потребує підключеного бекенд-сервера. На GitHub Pages доступні всі 1110 задач у режимах «Практика» та локальний «Бліц-Турнір»!');
-            switchTrainerMode('practice');
-            return;
-        }
         isBlitzMode = false;
         document.getElementById('modeOnlineBtn').classList.add('active');
         document.getElementById('onlineModeView').style.display = 'block';

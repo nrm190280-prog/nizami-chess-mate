@@ -38,6 +38,7 @@
     <!-- Stockfish Engine -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js"></script>
 
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <script src="config.js"></script>
     <script src="engine.js"></script>
@@ -267,7 +268,8 @@
                          <button onclick="editCurrentTask()" class="btn-secondary" style="width: 100%; font-size: 14px;">✏ Редагувати задачу</button>
                     </div>
                     
-                    <div style="margin-top: 25px;">
+                    <div style="margin-top: 15px; display: flex; flex-direction: column; gap: 8px;">
+                         <button id="rematchOnlineBtn" onclick="requestOnlineRematch()" class="btn-primary" style="width: 100%; font-size: 14px; display: none;">🔄 Зіграти реванш</button>
                          <button id="leaveOnlineBtn" onclick="leaveOnlineGame()" class="btn-warning" style="width: 100%; font-size: 14px; display: none;">🚪 Покинути онлайн гру</button>
                     </div>
                 </div>
@@ -298,9 +300,10 @@
             <div id="onlineInviteSection" style="display: none; margin-top: 30px;">
                 <div style="background: rgba(142, 68, 173, 0.1); padding: 20px; border-radius: 12px; border: 2px dashed #8e44ad;">
                     <p id="onlineInviteText" style="margin: 0 0 15px 0; font-size: 16px;">Поділіться цим посиланням з другом:</p>
-                    <div id="onlineInviteBox" style="display: flex; gap: 10px;">
-                        <input type="text" id="onlineShareLink" readonly style="flex: 1; padding: 12px; border-radius: 8px;">
-                        <button class="btn-primary" onclick="copyOnlineLink()" style="background: #8e44ad; padding: 0 20px;">📋</button>
+                    <div id="onlineInviteBox" style="display: flex; gap: 8px;">
+                        <input type="text" id="onlineShareLink" readonly style="flex: 1; padding: 12px; border-radius: 8px; font-size: 13px;">
+                        <button class="btn-primary" onclick="copyOnlineLink()" title="Скопіювати посилання" style="background: #2563eb; padding: 0 16px;">📋</button>
+                        <button class="btn-primary" onclick="shareOnlineLink()" title="Поділитися в месенджері" style="background: linear-gradient(135deg, #d97706, #f59e0b); padding: 0 16px;">📤</button>
                     </div>
                     <p id="waitingStatus" style="margin-top: 20px; font-weight: 700; color: #8e44ad; animation: blink 1.5s infinite;">⏳ Очікуємо на приєднання друга...</p>
                 </div>
