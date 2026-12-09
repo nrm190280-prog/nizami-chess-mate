@@ -14,12 +14,24 @@ let p2pPeer = null;
 let p2pConn = null;
 let p2pIsHost = false;
 
+const PUBLIC_APP_URL = 'https://nrm190280-prog.github.io/nizami-chess-mate/';
+
+function getShareableBaseUrl() {
+    const host = window.location.hostname;
+    if (!host || host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'file:') {
+        return PUBLIC_APP_URL;
+    }
+    return window.location.origin + window.location.pathname;
+}
+
 const PEER_ICE_CONFIG = {
+    debug: 1,
     config: {
         iceServers: [
             { urls: 'stun:stun.l.google.com:19302' },
             { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' }
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:global.stun.twilio.com:3478' }
         ]
     }
 };
@@ -68,7 +80,7 @@ function createOnlineChessGame() {
     const waitingEl = document.getElementById('waitingStatus');
     if (waitingEl) waitingEl.textContent = '⏳ Створюємо кімнату...';
 
-    const baseUrl = window.location.origin + window.location.pathname;
+    const baseUrl = getShareableBaseUrl();
     const link = `${baseUrl}?p2p=${encodeURIComponent(onlineRoom)}`;
     document.getElementById('onlineShareLink').value = link;
     document.getElementById('onlineSetup').style.display = 'none';
