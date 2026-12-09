@@ -320,7 +320,9 @@
                         <button class="btn-primary" onclick="copyOnlineLink()" title="Скопіювати посилання" style="background: #2563eb; padding: 0 16px;">📋</button>
                         <button class="btn-primary" onclick="shareOnlineLink()" title="Поділитися в месенджері" style="background: linear-gradient(135deg, #d97706, #f59e0b); padding: 0 16px;">📤</button>
                     </div>
-                    <p id="waitingStatus" style="margin-top: 20px; font-weight: 700; color: #8e44ad; animation: blink 1.5s infinite;">⏳ Очікуємо на приєднання друга...</p>
+                    <p id="waitingStatus" style="margin-top: 16px; font-weight: 700; color: var(--gold-light, #f8e4a0); animation: blink 1.5s infinite;">⏳ Очікуємо на приєднання друга...</p>
+                    <p id="onlineKeepOpenHint" style="margin-top: 8px; font-size: 13px; color: var(--text-secondary);">⚠️ Не закривайте цю сторінку, поки друг переходить за посиланням — дошка відкриється автоматично!</p>
+                    <button id="retryJoinBtn" onclick="retryP2PJoin()" class="btn-primary" style="margin-top: 12px; width: 100%; display: none;">🔄 Повторити підключення</button>
                 </div>
                 <button onclick="cancelOnlineGame()" class="btn-secondary" style="margin-top: 20px; width: 100%;">❌ Скасувати</button>
             </div>

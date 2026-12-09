@@ -13,6 +13,15 @@ let onlineSelectedSquare = null;
 let p2pPeer = null;
 let p2pConn = null;
 let p2pIsHost = false;
+let p2pJoinRetryTimer = null;
+let p2pJoinAttempts = 0;
+
+// Авто-перепідключення PeerJS, коли хост повертається з Telegram/WhatsApp на телефоні
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && p2pPeer && !p2pPeer.destroyed && p2pPeer.disconnected) {
+        try { p2pPeer.reconnect(); } catch (e) {}
+    }
+});
 
 const PUBLIC_APP_URL = 'https://nrm190280-prog.github.io/nizami-chess-mate/';
 
@@ -53,6 +62,7 @@ function selectOnlineColor(color) {
 }
 
 function destroyP2P() {
+    if (p2pJoinRetryTimer) { clearTimeout(p2pJoinRetryTimer); p2pJoinRetryTimer = null; }
     try { if (p2pConn) p2pConn.close(); } catch (e) {}
     try { if (p2pPeer) p2pPeer.destroy(); } catch (e) {}
     p2pConn = null;
@@ -107,6 +117,10 @@ function createOnlineChessGame() {
     });
 }
 
+function retryP2PJoin() {
+    if (onlineRoom) joinP2PRoom(onlineRoom);
+}
+
 function joinP2PRoom(roomId) {
     if (typeof Peer === 'undefined') {
         alert('Бібліотека PeerJS не завантажена. Оновіть сторінку.');
@@ -115,6 +129,7 @@ function joinP2PRoom(roomId) {
     destroyP2P();
     p2pIsHost = false;
     onlineRoom = roomId;
+    p2pJoinAttempts = 0;
 
     let savedName = localStorage.getItem('chessPlayerName') || '';
     if (!savedName) {
@@ -131,24 +146,46 @@ function joinP2PRoom(roomId) {
     const inviteText = document.getElementById('onlineInviteText');
     const inviteBox = document.getElementById('onlineInviteBox');
     const waitingEl = document.getElementById('waitingStatus');
+    const retryBtn = document.getElementById('retryJoinBtn');
+    const keepHint = document.getElementById('onlineKeepOpenHint');
     if (inviteText) inviteText.textContent = '🔗 Підключення до партії друга...';
     if (inviteBox) inviteBox.style.display = 'none';
+    if (retryBtn) retryBtn.style.display = 'none';
+    if (keepHint) keepHint.textContent = 'Попросіть друга не закривати його сторінку з посиланням.';
     if (waitingEl) waitingEl.textContent = '⏳ Встановлюємо пряме з’єднання з другом...';
 
     p2pPeer = new Peer(undefined, PEER_ICE_CONFIG);
 
-    p2pPeer.on('open', () => {
+    const attemptConnect = () => {
+        if (!p2pPeer || p2pPeer.destroyed || isOnlineGameActive) return;
+        p2pJoinAttempts++;
+        if (waitingEl) waitingEl.textContent = `⏳ Підключення до друга (спроба ${p2pJoinAttempts})...`;
         const conn = p2pPeer.connect(roomId, { reliable: true });
         p2pConn = conn;
         setupP2PConnectionHandlers(conn);
         conn.on('open', () => {
+            if (p2pJoinRetryTimer) { clearTimeout(p2pJoinRetryTimer); p2pJoinRetryTimer = null; }
+            if (retryBtn) retryBtn.style.display = 'none';
             conn.send({ type: 'hello', name: savedName });
         });
-    });
+        p2pJoinRetryTimer = setTimeout(() => {
+            if (!isOnlineGameActive && (!p2pConn || !p2pConn.open)) {
+                if (p2pJoinAttempts < 3) {
+                    attemptConnect();
+                } else {
+                    if (waitingEl) waitingEl.textContent = '⚠️ Друг ще не повернувся на сторінку гри або закрив її.';
+                    if (retryBtn) retryBtn.style.display = 'block';
+                }
+            }
+        }, 4500);
+    };
+
+    p2pPeer.on('open', attemptConnect);
 
     p2pPeer.on('error', (err) => {
         console.error('PeerJS join error:', err);
-        if (waitingEl) waitingEl.textContent = '❌ Не вдалося знайти кімнату (можливо, друг уже закрив сторінку).';
+        if (waitingEl) waitingEl.textContent = '❌ Не вдалося підключитися (перевірте, що сторінка друга відкрита).';
+        if (retryBtn) retryBtn.style.display = 'block';
     });
 }
 
