@@ -13,6 +13,7 @@ let onlineSelectedSquare = null;
 let mqttClient = null;
 let mqttIsHost = false;
 let mqttTopic = null;
+let hostAnnounceTimer = null;
 
 // Унікальний ID на кожну вкладку (щоб працювало навіть у двох вкладках одного браузера!)
 const myOnlineClientId = 'p_' + Math.random().toString(36).substring(2, 10) + '_' + Date.now().toString(36);
@@ -48,6 +49,7 @@ function selectOnlineColor(color) {
 }
 
 function destroyOnlineTransport() {
+    if (hostAnnounceTimer) { clearInterval(hostAnnounceTimer); hostAnnounceTimer = null; }
     try { if (mqttClient) mqttClient.end(true); } catch (e) {}
     mqttClient = null;
     mqttTopic = null;
@@ -176,11 +178,14 @@ function createOnlineChessGame() {
     if (waitingEl) waitingEl.textContent = '⏳ Підключаємося до сервера кімнат...';
 
     connectMqttBroker(onlineRoom, () => {
-        publishOnlineMsg({
-            type: 'room_info',
-            hostName: myName,
-            hostColor: onlineMyColor
-        }, true);
+        const announce = () => {
+            if (!isOnlineGameActive && mqttClient && mqttTopic) {
+                publishOnlineMsg({ type: 'room_info', hostName: myName, hostColor: onlineMyColor }, true);
+            }
+        };
+        announce();
+        if (hostAnnounceTimer) clearInterval(hostAnnounceTimer);
+        hostAnnounceTimer = setInterval(announce, 2500);
         if (waitingEl) waitingEl.textContent = '✅ Кімната готова! Надішліть посилання другу — очікуємо приєднання...';
     });
 }
@@ -302,6 +307,7 @@ function requestOnlineRematch() {
 }
 
 function startOnlineGame(fen) {
+    if (hostAnnounceTimer) { clearInterval(hostAnnounceTimer); hostAnnounceTimer = null; }
     isOnlineGameActive = true;
     isBlitzMode = false;
     onlineSelectedSquare = null;
