@@ -1,0 +1,50 @@
+name: Validate Puzzles & Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install python-chess
+        run: pip install python-chess
+      - name: Validate all 1,110 puzzles in tasks.json
+        run: python scripts/validate_tasks.py tasks.json
+
+  deploy:
+    needs: validate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble static site artifact
+        run: |
+          mkdir -p _site
+          cp index.html styles.css manifest.json sw.js icon-180.png icon-192.png icon-512.png app.js board_helpers.js config.js editor.js engine.js online_chess.js trainer.js tasks.json welcome.mp3 correct.mp3 wrong.mp3 win.mp3 _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,47 @@
+# OS & Python
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets, Tunnels, Backend & Local Launchers
+.env
+ngrok
+*.zip
+*.command
+run_with_tunnel.py
+СТАРТ_ГРИ_ОНЛАЙН.md
+server.py
+board_preprocess.py
+chess_validator.py
+Dockerfile
+requirements*.txt
+make_sounds.py
+
+# Copyrighted source scans, ML weights & datasets
+boards/
+*.pdf
+*.h5
+dataset/
+
+# Duplicate repos, legacy scripts & backups
+chess-hf/
+chess-training/
+120126/
+*.backup*
+my_chess_*.json
+tasks_class*.js
+
+# Local audio/TTS & ML experiments
+check_voices.py
+fix_audio.py
+speak_neural.py
+test_neural.py
+voice.py
+generate_dataset.py
+train_chess_model.py
+train_fast_model.py
+check.mp3
+speech.mp3
+test_audio.mp3
